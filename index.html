@@ -3,7 +3,25 @@
 .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}button,input,select{font:inherit;padding:5px 9px}
 #m{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:700px){#m{grid-template-columns:1fr}}
 .box{border:1px solid #8886;border-radius:6px;height:52vh;overflow:auto;padding:8px}.it{display:flex;gap:6px;padding:2px;cursor:pointer;word-break:break-all}.it:hover{background:#8882}
-#pv img{max-width:100%}#pv pre{white-space:pre-wrap}#log{height:10vh;font:12px monospace;white-space:pre-wrap;margin-top:8px}.panel{border:1px solid #8886;border-radius:9px;padding:10px;margin:10px 0}.muted{opacity:.75}.progress{height:7px;background:#8883;border-radius:99px;overflow:hidden;margin:8px 0}.progress>div{height:100%;width:0;background:Highlight;transition:width .2s}.pill{border:1px solid #8888;border-radius:99px;padding:2px 8px;font-size:12px}.actions{display:flex;gap:7px;flex-wrap:wrap}</style></head><body>
+#pv img{max-width:100%}#pv pre{white-space:pre-wrap}#log{height:10vh;font:12px monospace;white-space:pre-wrap;margin-top:8px}.panel{border:1px solid #8886;border-radius:9px;padding:10px;margin:10px 0}.muted{opacity:.75}.progress{height:7px;background:#8883;border-radius:99px;overflow:hidden;margin:8px 0}.progress>div{height:100%;width:0;background:Highlight;transition:width .2s}.pill{border:1px solid #8888;border-radius:99px;padding:2px 8px;font-size:12px}.actions{display:flex;gap:7px;flex-wrap:wrap}
+/* Polished dark cosmic theme */
+:root{color-scheme:dark;--bg:#090d1a;--surface:#111a2d;--surface2:#17243b;--line:#2a3a58;--ink:#edf3ff;--muted:#9aaaca;--cyan:#48d7e8;--violet:#9b8cff;--gold:#ffc96b}
+body{background:radial-gradient(ellipse at 12% -10%,#25315a 0,transparent 42%),radial-gradient(ellipse at 100% 0%,#17364b 0,transparent 34%),var(--bg);color:var(--ink);max-width:1500px;padding:clamp(14px,2.5vw,30px)}
+h2{font-size:clamp(23px,3vw,32px);font-weight:800;letter-spacing:-.04em;background:linear-gradient(100deg,#fff 8%,var(--cyan) 52%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:18px!important}
+.panel,.box{background:linear-gradient(145deg,rgba(23,36,59,.94),rgba(14,23,40,.96));border:1px solid var(--line);border-radius:13px;box-shadow:0 10px 28px #02061155}
+.panel{padding:14px;margin:12px 0}.box{padding:10px}.it{padding:5px 7px;border-radius:6px}.it:hover{background:#48d7e81a}
+button{background:linear-gradient(135deg,#263b60,#1b2c4b);color:var(--ink);border:1px solid #435b83;border-radius:8px;padding:8px 13px;font-weight:650;transition:transform .15s,border-color .15s,filter .15s}
+button:hover:not(:disabled){filter:brightness(1.2);border-color:var(--cyan);transform:translateY(-1px)}
+button:disabled{opacity:.42}#packGo,#sel,#all{background:linear-gradient(110deg,#087f91,#5146a6);border-color:#5adce8;color:white}
+input,select{background:#0c1425;color:var(--ink);border:1px solid #344967;border-radius:8px;padding:7px 10px;accent-color:var(--cyan)}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+input[type=file]{max-width:100%;background:#111d32}input::placeholder{color:#8495b5}
+label{color:#d8e3fa}small,.muted{color:var(--muted)}.pill{border-color:#3b5278;background:#15243b;color:#c8d8f5}
+.progress{background:#26344d;height:8px}.progress>div{background:linear-gradient(90deg,var(--cyan),var(--violet),var(--gold));box-shadow:0 0 12px #48d7e877}
+#log{background:#080f1d;border:1px solid var(--line);border-radius:10px;padding:10px;color:#b8c9e8}
+#pv{color:#cbd8ef}#dl a{color:var(--cyan)}
+@media(max-width:700px){body{padding:12px}.box{height:38vh}.r{gap:7px}}
+</style></head><body>
 <h2 style="margin:0 0 8px">LEGO Marvel Converter+</h2>
 <div class="r"><b>Game folder</b><input type="file" id="dir" webkitdirectory></div>
 <div class="r"><input id="q" placeholder="Search: hulk, stud, car" disabled><select id="kind"><option>Everything</option><option>Minifigures</option><option>Models</option><option>Textures</option><option>Sounds</option><option>Text and scripts</option></select><span id="count"></span></div>
@@ -106,7 +124,7 @@ async function handleZip(data,part,skip){if(skip||!window.JSZip){downloadZip(dat
  }
  const out=await zip.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:Number($('zipLevel').value)}},meta=>{$('bar').style.width=Math.round(meta.percent)+'%' });log(`Advanced processing: ${optimized} optimized GLB(s), ${animations} animation JSON file(s).`);downloadZip(out,part)
 }
-function start(){const src=$("wk").textContent;w=new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})));
+function start(){const src=$("wk").textContent;w=new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})),{type:"module"});
 w.onerror=e=>log("Could not start the engine. GitHub Pages needs a working connection to the Pyodide CDN. Try refreshing in the latest Chrome or Edge, then check the browser console for the detailed error. "+(e.message||""));
 w.onmessage=({data:m})=>{if(m.log){log(m.log);const match=m.log.match(/^\[(\d+)\/(\d+)\]/);if(match){const pct=Math.round(Number(match[1])/Number(match[2])*100);$("bar").style.width=pct+"%";$("status").textContent=`Converting ${match[1]} of ${match[2]}…`}}
 if(m.ready){$("status").textContent="Ready. Select your game folder."}
