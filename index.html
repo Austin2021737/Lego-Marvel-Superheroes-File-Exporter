@@ -94,9 +94,9 @@ if(m.cmd=="search"){const fn=m.id===-99?"character_package_search":"search";retu
 if(m.cmd=="preview")return postMessage({preview:JSON.parse(br("preview")(m.path)),path:m.path});
 if(m.cmd=="export"){let part=1,size=0,made=0;const maxZipBytes=m.maxZipBytes||2e8;const flush=()=>{if(!br("has_out")())return;br("zip_out")(m.zipLevel||6);
 const z=py.FS.readFile("/out.zip");py.FS.unlink("/out.zip");postMessage({zip:z,part:part++},[z.buffer]);size=0};
-for(let i=0;i<m.paths.length;i++){say(`[${i+1}/${m.paths.length}] ${m.paths[i]}`);
-const r=br("export_one")(m.paths[i],m.conv,m.raw,m.pieces,say,m.fmt);const[n,s]=r;made+=n;if(size>0&&size+s>maxZipBytes)flush();size+=s;if(size>=maxZipBytes)flush()}
-flush();say(`Finished: ${made} file(s) written.`);postMessage({done:1})}
+const report=[];for(let i=0;i<m.paths.length;i++){say(`[${i+1}/${m.paths.length}] ${m.paths[i]}`);
+const p=m.paths[i],model=/\.(gsc|ghg)$/i.test(p),note=t=>{if(model)report.push(p+": "+String(t));say(t)};let r;try{r=br("export_one")(p,m.conv,m.raw,m.pieces,note,m.fmt)}catch(e){report.push(p+": CRASHED "+(e.message||e));say(report[report.length-1]);continue}const[n,s]=r;made+=n;if(model)report.push(p+": wrote "+n+" file(s)");if(size>0&&size+s>maxZipBytes)flush();size+=s;if(size>=maxZipBytes)flush()}
+flush();say(`Finished: ${made} file(s) written.`);if(report.length)say("=== MODEL REPORT ===\n"+report.join("\n"));postMessage({done:1})}
 }catch(e){const detail=(e&&e.message)?e.message:String(e);say("Engine error: "+detail);if(e&&e.stack)say("JavaScript stack: "+e.stack);postMessage({engineError:true,done:1})}};
 </script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
