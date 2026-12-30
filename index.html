@@ -77,7 +77,7 @@ const z=py.FS.readFile("/out.zip");py.FS.unlink("/out.zip");postMessage({zip:z,p
 for(let i=0;i<m.paths.length;i++){say(`[${i+1}/${m.paths.length}] ${m.paths[i]}`);
 const r=br("export_one")(m.paths[i],m.conv,m.raw,m.pieces,say,m.fmt);const[n,s]=r;made+=n;if(size>0&&size+s>maxZipBytes)flush();size+=s;if(size>=maxZipBytes)flush()}
 flush();say(`Finished: ${made} file(s) written.`);postMessage({done:1})}
-}catch(e){say("Engine error: "+(e&&e.stack?e.stack:e&&e.message?e.message:String(e)));postMessage({engineError:true,done:1})}};
+}catch(e){const detail=(e&&e.message)?e.message:String(e);say("Engine error: "+detail);if(e&&e.stack)say("JavaScript stack: "+e.stack);postMessage({engineError:true,done:1})}};
 </script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script>
