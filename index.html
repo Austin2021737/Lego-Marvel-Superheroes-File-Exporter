@@ -148,9 +148,11 @@ async function handleZip(data,part,skip){if(skip||!window.JSZip||(!$('meshopt').
 }
 let gameFiles=null,job=null,resume=null,lastBad="";
 function send(msg){job=msg;lastBad="";w.postMessage(msg)}
+let tries=0;
+function reboot(){w.terminate();tries++;log("Restarting the engine in "+5*tries+" seconds (attempt "+tries+" of 3)…");setTimeout(()=>{start();w.postMessage({cmd:"open",files:gameFiles})},5000*tries)}
 function start(){const src=$("wk").textContent;w=new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})),{type:"module"});
-w.onerror=e=>log("Could not start the engine. GitHub Pages needs a working connection to the Pyodide CDN. Try refreshing in the latest Chrome or Edge, then check the browser console for the detailed error. "+(e.message||""));
-w.onmessage=({data:m})=>{if(m.fatal){const f=m.fatal;let rest=f.rest;if(f.bad===lastBad){rest=rest.filter(x=>x!==f.bad);log("Skipping "+f.bad+" (crashed twice).")}lastBad=f.bad;resume={...job,paths:rest,startPart:f.part};log("Restarting the engine…");w.terminate();start();w.postMessage({cmd:"open",files:gameFiles});return}
+w.onerror=e=>resume&&tries<3?reboot():log((resume?"Restart failed. Select your game folder again to resume. ":"")+"Could not start the engine. GitHub Pages needs a working connection to the Pyodide CDN. Try refreshing in the latest Chrome or Edge, then check the browser console for the detailed error. "+(e.message||""));
+w.onmessage=({data:m})=>{if(m.fatal){const f=m.fatal;let rest=f.rest;if(f.bad===lastBad){rest=rest.filter(x=>x!==f.bad);log("Skipping "+f.bad+" (crashed twice).")}lastBad=f.bad;resume={...job,paths:rest,startPart:f.part};tries=0;reboot();return}
 if(m.paths&&resume){const r=resume;resume=null;job=r;w.postMessage(r);return}
 if(m.log){log(m.log);const match=m.log.match(/^\[(\d+)\/(\d+)\]/);if(match){const pct=Math.round(Number(match[1])/Number(match[2])*100);$("bar").style.width=pct+"%";$("status").textContent=`Converting ${match[1]} of ${match[2]}…`}}
 if(m.ready){$("status").textContent="Ready. Select your game folder."}
@@ -164,7 +166,7 @@ if(p.audio)v.append(el("audio",{controls:true,src:"data:audio/"+p.kind+";base64,
 if(m.zip){const skip=quickPacking;zipQueue=zipQueue.then(()=>handleZip(m.zip,m.part,skip)).catch(async e=>{log("Advanced processing failed; downloading original export. "+e.message);await downloadZip(m.zip,m.part)}).catch(e=>log("Download failed: "+e.message)).finally(()=>w.postMessage({cmd:"ack"}))}
 if(m.done){zipQueue=zipQueue.then(()=>{busy=false;quickPacking=false;$("packGo").disabled=!paths.length;$("packStatus").textContent="";$("bar").style.width="100%";$("status").textContent="";buttons();updateSelection()})}};w.postMessage({cmd:"boot"})}
 $("dir").onchange=e=>{const files=[...e.target.files].filter(f=>/^GAME\d*\.DAT$/i.test(f.name)&&f.webkitRelativePath.split("/").length==2);
-if(!files.length)return log("No GAME*.DAT in that folder.");gameFiles=files;log("Reading the game…");w.postMessage({cmd:"open",files})};
+if(!files.length)return log("No GAME*.DAT in that folder.");gameFiles=files;if(resume){w.terminate();start()}log("Reading the game…");w.postMessage({cmd:"open",files})};
 let t;$("q").oninput=()=>{clearTimeout(t);t=setTimeout(refresh,300)};$("kind").onchange=refresh;
 function exp(list){if(!list.length)return;if(list.length>500&&!confirm(`Export ${list.length} files? This can take a long time.`))return;busy=true;clearDownloads();$("bar").style.width="0%";$("status").textContent=`Preparing ${list.length} item(s)…`;$("log").textContent="";buttons();updateSelection();
 send({cmd:"export",paths:list,conv:$("conv").checked,raw:$("raw").checked,pieces:$("pieces").checked,zipLevel:Number($("zipLevel").value),fmt:$("fmt").value,maxZipBytes:Number($("packLimit").value)*1024*1024})}
